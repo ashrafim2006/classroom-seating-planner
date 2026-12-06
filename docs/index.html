@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="طراحی کلاس و جانمایی دانش‌آموزان با رعایت ملاحظات معلم"><title>سامانه جانمایی کلاسی</title><link rel="icon" href="logo.png"><link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
+<body>
+<header class="top">
+  <div class="brand"><img src="logo.png" alt=""><div><h1>سامانه جانمایی کلاسی</h1><p>طراحی نقشه و چیدمان دانش‌آموزان</p></div></div>
+  <div class="top-actions"><button data-act="theme">ظاهر</button><button data-act="help">راهنما</button></div>
+</header>
+<main class="workspace">
+  <aside class="inspector">
+    <nav class="tabs" aria-label="بخش‌ها">
+      <button data-tab="room">کلاس</button><button data-tab="rules">ملاحظات</button><button data-tab="plan">جانمایی</button>
+    </nav>
+    <div id="panel"></div>
+    <footer>ساخته شده توسط محمد اشرفی</footer>
+  </aside>
+  <section class="canvas-card" aria-label="نقشهٔ کلاس">
+    <div class="canvas-head"><div><h2 id="roomTitle"></h2><p id="capacity"></p></div><div class="tabs views" aria-label="زاویهٔ نمایش"><button data-view="student">نمای دانش‌آموزان</button><button data-view="teacher">نمای معلم</button></div></div>
+    <div class="canvas-wrap"><svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" role="img" aria-label="نقشهٔ تعاملی کلاس" tabindex="0"></svg></div>
+    <div class="canvas-foot"><span id="mode"></span><span id="selection"></span></div>
+  </section>
+  <aside class="tools" aria-label="ابزار نقشه">
+    <h2>افزودن</h2><div class="tool-group" id="furniture"></div>
+    <h2>ویرایش نقشه</h2><div class="tool-group">
+      <button data-act="row" title="تراز ردیف" aria-label="تراز ردیف">☰</button><button data-act="column" title="تراز ستون" aria-label="تراز ستون">▤</button>
+      <button data-act="centerX" title="وسط‌چین افقی" aria-label="وسط‌چین افقی">⊞</button><button data-act="centerY" title="وسط‌چین عمودی" aria-label="وسط‌چین عمودی">⊟</button>
+      <button data-act="rotate" title="چرخش ۹۰ درجه" aria-label="چرخش ۹۰ درجه">⟳</button><button data-act="duplicate" title="تکثیر · Ctrl+D" aria-label="تکثیر">⧉</button>
+      <button data-act="select" title="انتخاب همهٔ میزها" aria-label="انتخاب همهٔ میزها">▣</button><button data-act="remove" title="حذف انتخاب" aria-label="حذف انتخاب">×</button>
+    </div>
+    <h2>دید مناسب</h2><button class="wide tool" data-act="markGroup" title="تغییر دید مناسب برای میزهای انتخاب‌شده" aria-label="دید مناسب گروهی">♧ <svg viewBox="0 0 32 16" width="26" aria-hidden="true"><circle cx="8" cy="8" r="5"/><circle cx="24" cy="8" r="5"/><path d="M13 8Q16 4 19 8M0 6l3 2m26 0 3-2"/></svg></button>
+    <h2>تاریخچه</h2><div class="tool-group"><button data-act="undo" title="بازگردانی · Ctrl+Z" aria-label="بازگردانی">↶</button><button data-act="redo" title="انجام دوباره · Ctrl+Y" aria-label="انجام دوباره">↷</button></div>
+  </aside>
+</main>
+<dialog id="dialog"><div id="dialogBody"></div></dialog>
+<output id="notice" role="status" aria-live="polite"></output>
+</body>
+</html>
