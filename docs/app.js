@@ -14,10 +14,13 @@ const room = () => data.rooms.find(r=>r.id===data.rid);
 const group = () => data.groups.find(g=>g.id===data.gid);
 const map = $("map");
 let tab="room", teacher=false, mono=false, mode="", first=null, selection=new Set(), before=[], after=[], drag=null, timer;
+const HISTORY_LIMIT=1000;
 function note(message){$("notice").textContent=message;clearTimeout(timer);timer=setTimeout(()=>$("notice").textContent="",4500);}
 function save(){try{localStorage.setItem(storage,JSON.stringify(data));}catch{note("مرورگر اجازهٔ ذخیرهٔ محلی نداد.");}}
-function checkpoint(){before.push(JSON.stringify(data));if(before.length>80)before.shift();after=[];}
-function travel(from,to){if(!from.length)return;to.push(JSON.stringify(data));data=JSON.parse(from.pop());resetSelection();save();render();}
+function checkpoint(){before.push(JSON.stringify(data));if(before.length>HISTORY_LIMIT)before.shift();after=[];saveHistory();}
+function saveHistory(){try{localStorage.setItem(storage+".undo",JSON.stringify({before:before.slice(-HISTORY_LIMIT),after:after.slice(-HISTORY_LIMIT)}));}catch{}}
+function restoreHistory(){try{const history=JSON.parse(localStorage.getItem(storage+".undo"));if(history){before=Array.isArray(history.before)?history.before.slice(-HISTORY_LIMIT):[];after=Array.isArray(history.after)?history.after.slice(-HISTORY_LIMIT):[];}}catch{before=[];after=[];}}
+function travel(from,to){if(!from.length)return;to.push(JSON.stringify(data));data=JSON.parse(from.pop());resetSelection();save();saveHistory();render();}
 function resetSelection(){selection.clear();mode="";first=null;}
 const chosen=()=>room().items.filter(i=>selection.has(i.id));
 const numeric=s=>Number(String(s).replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16)));
@@ -84,7 +87,7 @@ function generate(){
   if(!solve(0))return note("جانمایی پیدا نشد. دوباره تلاش کنید یا ملاحظات را بازبینی کنید.");
   checkpoint();data.assign=Object.fromEntries(list.flatMap((s,i)=>filled[i]?[[s.key,filled[i]]]:[]));mode="";commit();note("جانمایی آماده است.");
 }
-function commit(){save();render();}
+function commit(){save();saveHistory();render();}
 function openDialog(title,html){
   $("dialogBody").innerHTML='<div class="dialog-head"><h2>'+escape(title)+'</h2><button data-act="close" aria-label="بستن">×</button></div>'+html;
   if(!$("dialog").open)$("dialog").showModal();
@@ -407,4 +410,4 @@ document.addEventListener("keydown",e=>{
   if(key==="escape"){resetSelection();render();}
 });
 $("furniture").innerHTML=Object.entries(furniture).map(([k,[label]])=>'<button aria-label="'+label+'" title="'+label+'" data-act="add:'+k+'"><span class="preview '+k+'"></span></button>').join("")+'<button data-act="batch" aria-label="افزودن چند میز" title="افزودن چند میز">▦</button>';
-setTheme();render();save();
+restoreHistory();setTheme();render();save();
