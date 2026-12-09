@@ -90,6 +90,13 @@ function openDialog(title,html){
   if(!$("dialog").open)$("dialog").showModal();
 }
 const close = () => $("dialog").close();
+function confirmOverride(title, message, proceed){
+  openDialog(title,'<p>'+escape(message)+'</p><div class="row confirm-actions">'+
+    button("close","انصراف","cancel-override")+
+    '<button type="button" class="continue-override" id="continueOverride">ادامه</button></div>');
+  $("dialogBody").querySelector(".cancel-override").focus();
+  $("continueOverride").onclick=()=>{close();proceed();};
+}
 function ask(title,label,value,submit){
   openDialog(title,'<form id="ask" class="group"><label>'+escape(label)+'<input name="name" required maxlength="100" value="'+escape(value)+'"></label><button class="primary">ثبت</button></form>');
   const form=$("ask");form.querySelector("input").focus();
@@ -292,8 +299,8 @@ function action(raw){
   if(a==="deleteRule"){checkpoint();g.rules.splice(Number(k),1);commit();return rules();}
   if(a==="savePlan"){
     if(!Object.keys(data.assign).length)return note("ابتدا جانمایی بگیرید.");
-    if(!valid(data.assign))return note("پیش از ذخیره، جانمایی را با ملاحظات هماهنگ کنید.");
-    return ask("ذخیرهٔ جانمایی","نام",r.name,name=>{checkpoint();data.plans.push({id:id(),name,room:structuredClone(r),group:structuredClone(g),assign:{...data.assign}});commit();note("جانمایی ذخیره شد.");});
+    const savePlan=()=>ask("ذخیرهٔ جانمایی","نام",r.name,name=>{checkpoint();data.plans.push({id:id(),name,room:structuredClone(r),group:structuredClone(g),assign:{...data.assign}});commit();note("جانمایی ذخیره شد.");});
+    return valid(data.assign)?savePlan():confirmOverride("ملاحظات رعایت نشده‌اند","جانمایی فعلی با ملاحظات سازگار نیست. همین جانمایی را ذخیره می‌کنید؟",savePlan);
   }
   if(a==="deletePlan"){checkpoint();data.plans=data.plans.filter(p=>p.id!==k);commit();return plans();}
   if(a==="openPlan"){
@@ -302,13 +309,16 @@ function action(raw){
     rr.id=id();gg.id=id();rr.name+=" · "+p.name;gg.name+=" · "+p.name;data.rooms.push(rr);data.groups.push(gg);data.rid=rr.id;data.gid=gg.id;data.assign={...p.assign};resetSelection();close();return commit();
   }
   if(a==="png"||a==="pdf"){
-    if(!valid(data.assign))return note("پیش از خروجی، جانمایی را با ملاحظات هماهنگ کنید.");
-    if(a==="pdf"){map.innerHTML=mapMarkup(true);try{window.print();}finally{draw();}return;}
+    const exportPlan=()=>exportMap(a,r.name);
+    return valid(data.assign)?exportPlan():confirmOverride("ملاحظات رعایت نشده‌اند","جانمایی فعلی با ملاحظات سازگار نیست. از همین جانمایی خروجی می‌گیرید؟",exportPlan);
+  }
+}
+function exportMap(format,name){
+    if(format==="pdf"){map.innerHTML=mapMarkup(true);try{window.print();}finally{draw();}return;}
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1280" viewBox="0 0 960 640">'+mapMarkup(true)+'</svg>';
     const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"})),img=new Image();
-    img.onload=()=>{const c=document.createElement("canvas");c.width=1920;c.height=1280;c.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(url);c.toBlob(blob=>{if(blob)download(blob,r.name+".png");});};
+    img.onload=()=>{const c=document.createElement("canvas");c.width=1920;c.height=1280;c.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(url);c.toBlob(blob=>{if(blob)download(blob,name+".png");});};
     img.onerror=()=>{URL.revokeObjectURL(url);note("ساخت تصویر ممکن نشد.");};img.src=url;
-  }
 }
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
@@ -349,8 +359,10 @@ map.addEventListener("pointerdown",e=>{
     if(mode==="swap"){
       if(!first){if(data.assign[key])first=key;return render();}
       const next={...data.assign},a=next[first],b=next[key];delete next[first];if(b)next[first]=b;next[key]=a;
-      if(valid(next)){checkpoint();data.assign=next;first=null;return commit();}
-      first=null;render();return note("این جابه‌جایی با ملاحظات سازگار نیست.");
+      const applySwap=()=>{checkpoint();data.assign=next;first=null;commit();};
+      if(valid(next))return applySwap();
+      first=null;render();
+      return confirmOverride("نقض ملاحظات","با این جابه‌جایی، یک یا چند ملاحظهٔ جانمایی رعایت نمی‌شود. جابه‌جایی را اعمال می‌کنید؟",applySwap);
     }
   }
   if(mode)return;
@@ -386,8 +398,9 @@ function endDrag(e){
 }
 map.addEventListener("pointerup",endDrag);map.addEventListener("pointercancel",endDrag);
 document.addEventListener("keydown",e=>{
+  if($("dialog").open)return;
   if(e.key==="F1"){e.preventDefault();return action("help");}
-  if($("dialog").open||e.target.matches("input,select,textarea"))return;
+  if(e.target.matches("input,select,textarea"))return;
   const key=e.key.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
   const shortcut=ctrl?({z:e.shiftKey?"redo":"undo",y:"redo",d:"duplicate",a:"select"}[key]):key==="delete"?"remove":null;
   if(shortcut){e.preventDefault();return action(shortcut);}
